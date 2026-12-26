@@ -1,0 +1,162 @@
+import sys
+
+class TicTacToeAI:
+    def __init__(self):
+        # Board ko 1D list me represent kiya hai (0 se 8 tak indices)
+        self.board = [' ' for _ in range(9)]
+        self.human = 'X'
+        self.ai = 'O'
+
+    def print_board(self):
+        print("\n")
+        print(f" {self.board[0]} | {self.board[1]} | {self.board[2]} ")
+        print("---+---+---")
+        print(f" {self.board[3]} | {self.board[4]} | {self.board[5]} ")
+        print("---+---+---")
+        print(f" {self.board[6]} | {self.board[7]} | {self.board[8]} ")
+        print("\n")
+
+    def is_moves_left(self):
+        return ' ' in self.board
+
+    def check_winner(self, b):
+        # Winning combinations (rows, columns, diagonals)
+        win_states = [ [3, 4, 5], [6, 7, 8], # Horizontal, [1, 4, 7], [2, 5, 8], # Vertical, [2, 4, 6]             # Diagonal
+        ]
+        for condition in win_states:
+            if b[condition[0]] == b[condition[1]] == b[condition[2]] and b[condition[0]] != ' ':
+                return b[condition[0]]
+        return None
+
+    def evaluate_board(self):
+        winner = self.check_winner(self.board)
+        if winner == self.ai:
+            return 10
+        elif winner == self.human:
+            return -10
+        return 0
+
+    def minimax(self, depth, is_max):
+        score = self.evaluate_board()
+
+        # Terminal states evaluation
+        if score == 10: return score - depth
+        if score == -10: return score + depth
+        if not self.is_moves_left(): return 0
+
+        if is_max:
+            best = -1000
+            for i in range(9):
+                if self.board[i] == ' ':
+                    self.board[i] = self.ai
+                    best = max(best, self.minimax(depth + 1, False))
+                    self.board[i] = ' '
+            return best
+        else:
+            best = 1000
+            for i in range(9):
+                if self.board[i] == ' ':
+                    self.board[i] = self.human
+                    best = min(best, self.minimax(depth + 1, True))
+                    self.board[i] = ' '
+            return best
+
+    def find_best_move(self):
+        best_val = -1000
+        best_move = -11
+        for i in range(9):
+            if self.board[i] == ' ':
+                self.board[i] = self.ai
+                move_val = self.minimax(0, False)
+                self.board[i] = ' '
+                if move_val > best_val:
+                    best_move = i
+                    best_val = move_val
+        return best_move
+
+    def play_game(self):
+        print("=== WELCOME TO TIC-TAC-TOE AI (CEP) ===")
+        print("Positions are numbered from 1 to 9 (Top-Left to Bottom-Right)")
+        self.print_board()
+
+        while self.is_moves_left() and not self.check_winner(self.board):
+            # Human Turn
+            try:
+                move = int(input("Enter your move (1-9): ")) - 1
+                if move < 0 or move > 8:
+                    print("Invalid input! Please choose a number between 1 and 9.")
+                    continue
+                if self.board[move] != ' ':
+                    print("⚠️ TEST CASE TRIGGERED: Player selects an occupied cell! Try again.")
+                    continue
+            except ValueError:
+                print("Please enter a valid number.")
+                continue
+
+            self.board[move] = self.human
+            self.print_board()
+
+            if self.check_winner(self.board) or not self.is_moves_left():
+                break
+
+            # AI Turn
+            print("AI is thinking its optimal move...")
+            ai_move = self.find_best_move()
+            if ai_move != -1:
+                self.board[ai_move] = self.ai
+                print(f"AI placed 'O' at position {ai_move + 1}")
+                self.print_board()
+
+        # Game end checks
+        winner = self.check_winner(self.board)
+        if winner == self.human:
+            print("Congratulations! You won!")
+        elif winner == self.ai:
+            print("❌ AI Wins! Three in a row completed.")
+        else:
+            print("🤝 It's a Draw! All cells filled.")
+
+    def run_automated_test_cases(self):
+        print("\n" + "="*40)
+        print(" RUNNING MANDATORY CEP TEST CASES ")
+        print("="*40)
+
+        # Test Case 1: Empty Board
+        print("\n[TEST 1] Empty board at the start:")
+        self.board = [' ']*9
+        self.print_board()
+
+        # Test Case 2: AI immediate winning move
+        print("[TEST 2] AI has an immediate winning move (Should pick position 3):")
+        self.board = ['O', 'O', ' ', 'X', 'X', ' ', ' ', ' ', ' ']
+        self.print_board()
+        print(f"AI selects position: {self.find_best_move() + 1}")
+
+        # Test Case 3: Opponent winning threat block
+        print("\n[TEST 3] Opponent has an immediate winning threat (AI should block at position 3):")
+        self.board = ['X', 'X', ' ', 'O', ' ', ' ', ' ', ' ', ' ']
+        self.print_board()
+        print(f"AI selects blocking position: {self.find_best_move() + 1}")
+
+        # Test Case 4: Complete three in a row (Win Detection)
+        print("\n[TEST 4] A player completes three in a row detection:")
+        self.board = ['O', 'O', 'O', 'X', 'X', ' ', ' ', ' ', ' ']
+        self.print_board()
+        print(f"Winner detected: {self.check_winner(self.board)}")
+
+        # Test Case 5: Draw state detection
+        print("\n[TEST 5] All cells filled without a winner (Draw):")
+        self.board = ['X', 'O', 'X', 'X', 'O', 'O', 'O', 'X', 'X']
+        self.print_board()
+        winner = self.check_winner(self.board)
+        print(f"Game Status: {'Draw' if not winner else winner + ' Wins'}")
+        print("="*40 + "\n")
+
+if __name__ == "__main__":
+    game = TicTacToeAI()
+    print("Select Option:\n1. Play Game against AI\n2. Run Documented Test Cases")
+    choice = input("Enter choice (1 or 2): ")
+    if choice == '2':
+        game.run_automated_test_cases()
+    else:
+        game.play_game()
